@@ -8,6 +8,10 @@
 .jolt-metrics.edn
 *.fasl
 
+# Build output
+/jolt-http
+/jolt-http.build/
+
 # Editor
 .clj-kondo/
 .lsp/

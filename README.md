@@ -83,6 +83,28 @@ map `{:status :headers :body}`; the server owns `Content-Length` and
 jolt -M:examples -m hello-world      # serves "hello world" on http://127.0.0.1:8080
 ```
 
+## Command line
+
+`jolt-http` can also be compiled to a standalone binary that manages your apps
+as background processes:
+
+```bash
+jolt-http run hello-world       # start hello-world in the background
+jolt-http stop hello-world      # stop it
+jolt-http restart hello-world   # stop, then start
+```
+
+`run` launches `jolt -M:examples -m <name>` from the current directory
+(detached), writes the pid to `~/.jolt-http/<name>.pid` and output to
+`~/.jolt-http/<name>.log`; `stop` kills that pid; `restart` does both. The jolt
+binary is resolved from `$JOLT_BIN`, defaulting to `jolt` on PATH.
+
+Build the binary:
+
+```bash
+jolt build -m jolt-http.cli -o jolt-http
+```
+
 ## API
 
 ### `(request req & [opts])`
@@ -173,6 +195,7 @@ remedy.
 | `jolt-http.transport` | DNS + non-blocking connect + buffered send/recv over `jolt.socket.native` |
 | `jolt-http.tls` | verified OpenSSL TLS client (memory BIOs) |
 | `jolt-http.server` | minimal blocking HTTP/1.1 server (accept loop, one future per connection) |
+| `jolt-http.cli` | `jolt-http run/stop/restart <name>` process manager (compiles to a binary) |
 
 A connection is a map of closures `{:read! :write! :close!}` (`read!` returns a
 byte array or `nil` at EOF), so the codec is transport-agnostic and works over
