@@ -58,6 +58,31 @@ The library depends only on Jolt's standard library (`jolt.socket.native`,
                :as :bytes})
 ```
 
+## Server
+
+A minimal blocking HTTP/1.1 server lives in `jolt-http.server` — one thread per
+connection, on the same `jolt.socket.native` sockets. Enough for small services
+and demos; for production reach for `ring-chez-adapter`.
+
+```clojure
+(require '[jolt-http.server :as server])
+
+(server/run-server
+  (fn [request]
+    {:status 200
+     :headers {"Content-Type" "text/plain"}
+     :body "hello world"})
+  {:host "127.0.0.1" :port 8080})
+```
+
+The handler receives `{:method :target :headers :body}` and returns a response
+map `{:status :headers :body}`; the server owns `Content-Length` and
+`Connection`. A complete runnable example is in `examples/hello_world.clj`:
+
+```bash
+jolt -M:examples -m hello-world      # serves "hello world" on http://127.0.0.1:8080
+```
+
 ## API
 
 ### `(request req & [opts])`
@@ -147,6 +172,7 @@ remedy.
 | `jolt-http.codec` | HTTP/1.1 request builder + framed response reader |
 | `jolt-http.transport` | DNS + non-blocking connect + buffered send/recv over `jolt.socket.native` |
 | `jolt-http.tls` | verified OpenSSL TLS client (memory BIOs) |
+| `jolt-http.server` | minimal blocking HTTP/1.1 server (accept loop, one future per connection) |
 
 A connection is a map of closures `{:read! :write! :close!}` (`read!` returns a
 byte array or `nil` at EOF), so the codec is transport-agnostic and works over
@@ -155,8 +181,9 @@ both plain TCP and TLS.
 ## Tests
 
 The test suite runs entirely offline — the codec and URL layers are tested
-purely, and the client is exercised end-to-end against a minimal HTTP/1.1
-server built on `jolt.socket.native` (so no network or external dependency).
+purely, the client is exercised end-to-end against a minimal HTTP/1.1 server
+built on `jolt.socket.native`, and `jolt-http.server` is round-trip tested
+against the client (so no network or external dependency).
 
 ```bash
 jolt -M:test -m jolt-http.client-test
@@ -164,11 +191,12 @@ jolt -M:test -m jolt-http.client-test
 
 ## Limitations
 
-- No connection reuse/keep-alive pooling: every request sends
-  `Connection: close`. Add pooling if throughput matters.
-- No interim (1xx) response handling beyond treating 1xx as bodyless; the
-  client does not send `Expect: 100-continue`.
-- No HTTP/2, gzip auto-decode, proxy support, or cookie jar yet.
+- Client: no connection reuse/keep-alive pooling (every request sends
+  `Connection: close`); no interim (1xx) handling beyond bodyless; no HTTP/2,
+  gzip auto-decode, proxy support, or cookie jar.
+- Server: minimal and blocking — one thread per connection, no keep-alive, no
+  request body framing beyond Content-Length, no TLS. Use `ring-chez-adapter`
+  for a production server.
 
 ## License
 

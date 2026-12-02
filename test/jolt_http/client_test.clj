@@ -9,7 +9,8 @@
             [jolt.ffi :as ffi]
             [jolt-http.url :as url]
             [jolt-http.codec :as codec]
-            [jolt-http.client :as client]))
+            [jolt-http.client :as client]
+            [jolt-http.server :as server]))
 
 ;; --- URL ---------------------------------------------------------------------
 (deftest url-encoding
@@ -296,6 +297,21 @@
     (let [r (client/get (str "http://127.0.0.1:" port "/") {:timeout-ms 5000 :as :bytes})]
       (is (bytes? (:body r)))
       (is (= "abc" (String. ^bytes (:body r) "UTF-8"))))))
+
+;; --- server round-trip (client against jolt-http.server) ---------------------
+(deftest server-roundtrip
+  (let [port 18080
+        srv (future (server/run-server
+                     (fn [_] {:status 200 :headers {"Content-Type" "text/plain"}
+                              :body "hello world"})
+                     {:host "127.0.0.1" :port port}))]
+    (Thread/sleep 300)
+    (try
+      (let [r (client/get (str "http://127.0.0.1:" port "/") {:timeout-ms 5000})]
+        (is (= 200 (:status r)))
+        (is (= "hello world" (:body r)))
+        (is (= "text/plain" (get-in r [:headers "content-type"]))))
+      (finally (future-cancel srv)))))
 
 (defn -main [& _]
   (let [summary (run-tests 'jolt-http.client-test)]
