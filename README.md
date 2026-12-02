@@ -89,15 +89,18 @@ jolt -M:examples -m hello-world      # serves "hello world" on http://127.0.0.1:
 as background processes:
 
 ```bash
-jolt-http run hello-world       # start hello-world in the background
-jolt-http stop hello-world      # stop it
-jolt-http restart hello-world   # stop, then start
+jolt-http run hello-world           # start on port 8080 (the default)
+jolt-http run hello-world:9090      # start on port 9090, then confirm it is serving
+jolt-http stop hello-world          # stop it
+jolt-http restart hello-world:9090  # stop, then start on 9090
 ```
 
-`run` launches `jolt -M:examples -m <name>` from the current directory
+`run` launches `jolt -M:examples -m <name> <port>` from the current directory
 (detached), writes the pid to `~/.jolt-http/<name>.pid` and output to
-`~/.jolt-http/<name>.log`; `stop` kills that pid; `restart` does both. The jolt
-binary is resolved from `$JOLT_BIN`, defaulting to `jolt` on PATH.
+`~/.jolt-http/<name>.log`, then polls the port until the server accepts
+connections and prints `✓ <name> is running on http://127.0.0.1:<port>`. The
+port defaults to 8080. The jolt binary is resolved from `$JOLT_BIN`, defaulting
+to `jolt` on PATH.
 
 Build the binary:
 
