@@ -1,0 +1,13 @@
+# OS noise
+.DS_Store
+**/.DS_Store
+
+# Jolt
+.jolt/
+.cpcache/
+.jolt-metrics.edn
+*.fasl
+
+# Editor
+.clj-kondo/
+.lsp/
