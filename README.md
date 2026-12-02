@@ -95,12 +95,13 @@ jolt-http stop hello-world          # stop it
 jolt-http restart hello-world:9090  # stop, then start on 9090
 ```
 
-`run` launches `jolt -M:examples -m <name> <port>` from the current directory
-(detached), writes the pid to `~/.jolt-http/<name>.pid` and output to
-`~/.jolt-http/<name>.log`, then polls the port until the server accepts
-connections and prints `✓ <name> is running on http://127.0.0.1:<port>`. The
-port defaults to 8080. The jolt binary is resolved from `$JOLT_BIN`, defaulting
-to `jolt` on PATH.
+`run` launches `jolt -M:examples -m <name> <port>` from the project directory
+(the nearest `deps.edn`/`bb.edn` at or above the current directory, so it works
+from any subdirectory), detached, writes the pid to `~/.jolt-http/<name>.pid`
+and output to `~/.jolt-http/<name>.log`, then polls the port until the server
+accepts connections and prints `✓ <name> is running on http://127.0.0.1:<port>`.
+The port defaults to 8080. The jolt binary is resolved from `$JOLT_BIN`,
+defaulting to `jolt` on PATH.
 
 Build the binary:
 

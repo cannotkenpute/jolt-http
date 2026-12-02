@@ -27,6 +27,16 @@
 (defn- ensure-runtime-dir! []
   (.mkdirs (io/file runtime-dir)))
 
+(defn- find-project-dir
+  "The nearest deps.edn/bb.edn from the current directory upward, or nil."
+  []
+  (loop [dir (.getCanonicalFile (io/file (System/getProperty "user.dir")))]
+    (cond
+      (.exists (io/file dir "deps.edn")) (.getPath dir)
+      (.exists (io/file dir "bb.edn")) (.getPath dir)
+      (nil? (.getParentFile dir)) nil
+      :else (recur (.getParentFile dir)))))
+
 (defn- parse-target
   "\"name[:port]\" -> {:name :port}. The port defaults to default-port; an
   unparseable port or empty name yields nil."
@@ -74,22 +84,28 @@
     (when-let [stale (read-pid name)]
       (println (str name " has a stale pid file (" stale "); removing"))
       (io/delete-file (pid-file name) true))
-    (let [res (shell/sh "bash" "-c"
-                        (str "nohup " (jolt-bin) " -M:examples -m " name " " port
-                             " > " (log-file name) " 2>&1 < /dev/null & echo $!"))
-          pid (str/trim (:out res))]
-      (if (and (zero? (:exit res)) (seq pid) (parse-long pid))
-        (do
-          (spit (pid-file name) pid)
-          (if (wait-until-serving port 8000)
-            (println (str "✓ " name " is running on http://127.0.0.1:" port " (pid " pid ")"))
-            (do
-              (println (str "started " name " (pid " pid ") but nothing is answering on port "
-                            port " yet — see " (log-file name)))
-              (System/exit 1))))
-        (do
-          (println (str "failed to start " name ": " (str/trim (or (:err res) "")) " " (:out res)))
-          (System/exit 1))))))
+    (let [proj-dir (find-project-dir)]
+      (when-not proj-dir
+        (println (str "no deps.edn (or bb.edn) found here or in any parent directory — "
+                      "run jolt-http from inside a Jolt project"))
+        (System/exit 1))
+      (let [res (shell/sh "bash" "-c"
+                          (str "nohup " (jolt-bin) " -M:examples -m " name " " port
+                               " > " (log-file name) " 2>&1 < /dev/null & echo $!")
+                          :dir proj-dir)
+            pid (str/trim (:out res))]
+        (if (and (zero? (:exit res)) (seq pid) (parse-long pid))
+          (do
+            (spit (pid-file name) pid)
+            (if (wait-until-serving port 8000)
+              (println (str "✓ " name " is running on http://127.0.0.1:" port " (pid " pid ")"))
+              (do
+                (println (str "started " name " (pid " pid ") but nothing is answering on port "
+                              port " yet — see " (log-file name)))
+                (System/exit 1))))
+          (do
+            (println (str "failed to start " name ": " (str/trim (or (:err res) "")) " " (:out res)))
+            (System/exit 1)))))))
 
 (defn- stop! [name]
   (when-not name
